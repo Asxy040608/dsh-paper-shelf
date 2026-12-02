@@ -1,0 +1,36 @@
+{
+  "name": "@local/paper-reader",
+  "version": "0.10.5",
+  "private": true,
+  "type": "module",
+  "description": "Paper library (auto-organize + main paper/SI grouping), PDF reading, and academic translation for DeepSeek Harness",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "docs",
+    "icon.svg",
+    "tools/paperlib.py",
+    "tools/journal_abbr.json",
+    "tools/_abbr"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-renderer"
+      ]
+    }
+  }
+}

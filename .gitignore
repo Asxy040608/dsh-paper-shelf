@@ -1,0 +1,27 @@
+# ---- 用户数据：绝不进仓库 ----
+papers/
+_duplicates/
+
+# ---- Python 运行时 ----
+.pylibs/
+__pycache__/
+*.pyc
+.venv/
+plugin/tools/.cache/
+plugin/tools/.pylibs/
+
+# ---- 个人配置（含个人路径/术语表）----
+terms.json
+
+# ---- 构建 / 临时产物 ----
+*.tgz
+.npm-cache/
+debug.log
+tmp/
+*.tmp
+
+# ---- 编辑器 ----
+.vscode/
+.idea/
+*.swp
+.DS_Store

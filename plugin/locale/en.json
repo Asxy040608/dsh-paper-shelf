@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Paper reader",
+    "description": "The 论文库 button under the composer opens the paper list; clicking a paper previews it in the right column. Selecting text inside the PDF offers translate, explain, and quote-to-chat with streaming answers, a glossary, and cached results. The API key stays in the Host."
+  }
+}
