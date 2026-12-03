@@ -1,7 +1,10 @@
-# dsh-paper-reader
+# dsh-paper-shelf
 
-给 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 的论文管理器：**论文库 + PDF 阅读 + 学术翻译 + 全文问答**，一个插件里完成。
+[DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 的**论文库管理器**：把一堆乱命的 PDF 变成有结构、能搜索、能直接对话的文献库。
 
+> 核心是「管」：自动识别、规范命名、按方向分组、清掉重复。
+> 翻译和引用是顺带 —— 选中就能译，引用就能让模型读全文。
+>
 > 用 EndNote 管文献、用浏览器读 PDF、用另一个工具翻译、再开一个 AI 窗口问问题 —— 在这套里合成一件事。
 
 ## 做什么
@@ -18,7 +21,7 @@
   模型自己读全文，继续对话
 ```
 
-### 1. 自动入库
+### 1. 自动入库（核心）
 
 把 PDF 放进论文库目录，插件**每 15 秒轮询一次**（不依赖 `fs.watch`，在部分环境下收不到事件），自动：
 

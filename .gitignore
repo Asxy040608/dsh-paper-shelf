@@ -25,3 +25,6 @@ tmp/
 .idea/
 *.swp
 .DS_Store
+
+# ---- 投稿临时文件 ----
+_market-entry.yml
