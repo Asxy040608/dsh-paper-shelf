@@ -526,43 +526,43 @@ async function streamAnswer(ctx, res, { system, text, cacheKey, cached }) {
   startSse(res)
   writeSse(res, { meta: true, provider: route.provider, model: route.model })
 
-  const stream = ctx.llm.stream({
-    provider: route.provider,
-    model: route.model,
-    system,
-    messages: [{ role: 'user', content: [{ type: 'text', text }] }],
-    temperature: 0.2,
-    maxTokens: 2048,
-  })
-
-  let out = ''
-  let failure
-  for await (const chunk of stream) {
-    if (chunk.type === 'text-delta') {
-      out += chunk.text
-      writeSse(res, { delta: chunk.text })
-    } else if (chunk.type === 'finish') {
-      if (chunk.reason?.kind === 'error') failure = chunk.reason.failure
-      else if (chunk.reason?.kind === 'aborted') failure = { message: '请求被取消' }
+  // DeepSeek 偶发返回空字串：空返回时重试一次，避免把空结果丢给用户。
+  // 重试安全：只有没写过任何 delta 时才走这里。
+  let lastError = ''
+  for (let attempt = 1; attempt <= 2; attempt += 1) {
+    let out = ''
+    let failure
+    const stream = ctx.llm.stream({
+      provider: route.provider,
+      model: route.model,
+      system,
+      messages: [{ role: 'user', content: [{ type: 'text', text }] }],
+      temperature: 0.2,
+      maxTokens: 2048,
+    })
+    for await (const chunk of stream) {
+      if (chunk.type === 'text-delta') {
+        out += chunk.text
+        writeSse(res, { delta: chunk.text })
+      } else if (chunk.type === 'finish') {
+        if (chunk.reason?.kind === 'error') failure = chunk.reason.failure
+        else if (chunk.reason?.kind === 'aborted') failure = { message: '请求被取消' }
+      }
     }
+    if (failure) { lastError = failure.message || '模型调用失败'; break }
+    const trimmed = out.trim()
+    if (trimmed) {
+      if (cacheKey) cachePut(cacheKey, { text: trimmed, provider: route.provider, model: route.model })
+      writeSse(res, {
+        done: true, provider: route.provider, model: route.model,
+        elapsedMs: Date.now() - started, cached: false,
+      })
+      res.end()
+      return
+    }
+    ctx.logger?.warn?.('paper-reader: empty model answer, retrying (attempt %d)', attempt)
   }
-
-  if (failure) {
-    writeSse(res, { error: failure.message || '模型调用失败' })
-    res.end()
-    return
-  }
-  const trimmed = out.trim()
-  if (!trimmed) {
-    writeSse(res, { error: '模型没有返回内容' })
-    res.end()
-    return
-  }
-  if (cacheKey) cachePut(cacheKey, { text: trimmed, provider: route.provider, model: route.model })
-  writeSse(res, {
-    done: true, provider: route.provider, model: route.model,
-    elapsedMs: Date.now() - started, cached: false,
-  })
+  writeSse(res, { error: lastError || '模型没有返回内容（已自动重试一次）' })
   res.end()
 }
 
