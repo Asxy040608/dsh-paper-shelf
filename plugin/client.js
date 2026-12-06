@@ -935,6 +935,8 @@ window.__ModuleLoader__.load({
       const [info, setInfo] = useState(null)
       const [copied, setCopied] = useState(false)
       const [notice, setNotice] = useState(null)
+      const [dragPos, setDragPos] = useState(null)
+      const dragRef = useRef(null)
       const rootRef = useRef(null)
       const bodyRef = useRef(null)
 
@@ -1027,6 +1029,34 @@ window.__ModuleLoader__.load({
         } catch { /* clipboard blocked */ }
       }, [result])
 
+      /** 按住标题栏拖动面板，避免底部被视口裁掉 */
+      const startDrag = useCallback((e) => {
+        if (e.button !== 0) return
+        const panel = e.currentTarget.closest('[data-paper-panel]')
+        if (!panel) return
+        const rect = panel.getBoundingClientRect()
+        dragRef.current = { sx: e.clientX, sy: e.clientY, left: rect.left, top: rect.top }
+        setDragPos({ x: rect.left, y: rect.top })
+        e.preventDefault()
+      }, [])
+
+      useEffect(() => {
+        const move = (e) => {
+          const d = dragRef.current
+          if (!d) return
+          const x = Math.max(4, Math.min(window.innerWidth - 120, d.left + (e.clientX - d.sx)))
+          const y = Math.max(4, Math.min(window.innerHeight - 60, d.top + (e.clientY - d.sy)))
+          setDragPos({ x, y })
+        }
+        const up = () => { dragRef.current = null }
+        window.addEventListener('pointermove', move)
+        window.addEventListener('pointerup', up)
+        return () => {
+          window.removeEventListener('pointermove', move)
+          window.removeEventListener('pointerup', up)
+        }
+      }, [])
+
       const quote = useCallback(() => {
         const target = locked || anchor
         if (!target) return
@@ -1088,14 +1118,24 @@ window.__ModuleLoader__.load({
         style,
         h('div', {
           key: 'panel',
-          style: Object.assign(
-            {},
-            css.panel,
-            { left: clampX(target.rect.left, PANEL_W) },
-            placement.mode === 'below' ? { top: placement.top } : { bottom: placement.bottom },
-          ),
+          'data-paper-panel': '1',
+          style: dragPos
+            ? Object.assign({}, css.panel, {
+              left: dragPos.x, top: dragPos.y, bottom: 'auto', maxHeight: 'calc(100vh - 24px)',
+            })
+            : Object.assign(
+              {},
+              css.panel,
+              { left: clampX(target.rect.left, PANEL_W) },
+              placement.mode === 'below' ? { top: placement.top } : { bottom: placement.bottom },
+            ),
         },
-          h('div', { key: 'h', style: css.head },
+          h('div', {
+            key: 'h',
+            style: Object.assign({}, css.head, { cursor: 'move', userSelect: 'none' }),
+            onPointerDown: startDrag,
+            title: '拖动可移动位置',
+          },
             h('span', { key: 't' }, title),
             state === 'loading' ? h('span', { key: 'sp', style: css.spinner }) : null,
             meta ? h('span', { key: 'm' }, meta) : null,
