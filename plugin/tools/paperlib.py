@@ -18,7 +18,7 @@ paperlib.py — 论文库工具：识别 PDF 元数据并按规范重命名
     python paperlib.py plan   <dir> [--json]    生成改名计划（不改动文件）
     python paperlib.py apply  <dir>             执行改名
 """
-import sys, os, json, re, time, hashlib, unicodedata
+import sys, os, json, re, time, hashlib, unicodedata, shutil
 from pathlib import Path
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError, URLError
@@ -467,11 +467,13 @@ def identify(path):
     # 内容级 SI 判断：文件名没标记，但首页开头就是 SI 标题
     if not result['is_supplement']:
         head = (meta['text'] or '')[:400].lower()
-        if re.search(r'(supplementary|supporting)\s+information', head):
+        # 只在行首认 SI 标题（真正的 SI 封面第一行就是 Supporting Information）。
+        # 不能全文搜——JACS 等正文首页会带 "Article Recommendations *Supporting Information" 链接。
+        if re.match(r'^(?:\s*\S[^\n]{0,40}\n)?\s*(supplementary|supporting)\s+information', head[:240]):
             result['is_supplement'] = True
-            result.setdefault('warnings', []).append('首页含 SI 标题，按补充材料处理')
+            result.setdefault('warnings', []).append('首页首行为 SI 标题，按补充材料处理')
 
-    # --- DOI ---
+        # --- DOI ---
     doi, doi_src = find_doi(meta)
     result['doi'] = doi
     result['doi_source'] = doi_src

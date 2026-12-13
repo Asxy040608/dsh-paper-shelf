@@ -1,0 +1,11 @@
+# 论文识别需要访问 Crossref 查 DOI 元数据。
+# 不写这条时，paperlib 的 urllib 请求会被网络策略拦成 403，
+# 导致识别置信度只有 0.30、不会自动改名/归类。
+rules:
+  - match:
+      tools: [bash, pwsh]
+      network:
+        domains:
+          - api.crossref.org
+    action: allow
+    reason: "论文识别需要 Crossref 查 DOI 元数据"

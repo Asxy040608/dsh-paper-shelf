@@ -477,7 +477,8 @@ async function classifyPaper(paper, groups) {
 /** 把根目录里未归组的论文按规则归类；判不准的保持原样 */
 async function autoGroupNewPapers(ctx) {
   const files = await collectPaperFiles()
-  const ungrouped = files.filter((f) => !f.group && !f.isSupplement)
+  // 主文优先；孤儿 SI（找不到主文的补充材料）也一并归类，避免一直堆在根目录
+  const ungrouped = files.filter((f) => !f.group)
   const groups = await listGroups()
   const attempts = []
   if (!ungrouped.length) return { moved: 0, attempts, note: '根目录没有未分组论文', groups }
