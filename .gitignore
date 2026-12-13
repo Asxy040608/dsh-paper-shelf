@@ -28,3 +28,7 @@ tmp/
 
 # ---- 投稿临时文件 ----
 _market-entry.yml
+
+# 本地网络策略 / 临时文件
+.dsh/rules.yaml
+.tmp-*
